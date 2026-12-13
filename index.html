@@ -1,260 +1,35 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CRANKED TO 11, Global Leaderboard</title>
-  <style>
-    :root {
-      --bg: #0f0f13;
-      --card: #1a1a22;
-      --border: #2e2e3d;
-      --gold: #ffd166;
-      --silver: #d8dee9;
-      --bronze: #e09f67;
-      --profit: #06d6a0;
-      --loss: #ef476f;
-      --text: #f5f5f7;
-      --muted: #8e8ea0;
-    }
-
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: radial-gradient(circle at top, #1d1b29 0%, var(--bg) 70%);
-      color: var(--text);
-      font-family: 'Courier New', Courier, monospace;
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
-      padding: 40px 16px;
-    }
-
-    .receipt {
-      width: 100%;
-      max-width: 540px;
-      background: var(--card);
-      border: 2px dashed var(--border);
-      border-radius: 12px;
-      padding: 28px 24px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
-    }
-
-    header {
-      text-align: center;
-      border-bottom: 2px dashed var(--border);
-      padding-bottom: 18px;
-      margin-bottom: 20px;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: 1.65rem;
-      color: var(--gold);
-      letter-spacing: 1px;
-      text-transform: uppercase;
-    }
-
-    .subtitle {
-      margin: 8px 0 0;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
-    .toolbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 14px;
-      font-size: 0.85rem;
-      color: var(--muted);
-    }
-
-    button {
-      background: #282836;
-      color: var(--text);
-      border: 1px solid var(--border);
-      padding: 6px 12px;
-      border-radius: 6px;
-      font-family: inherit;
-      font-weight: bold;
-      cursor: pointer;
-      transition: background 0.15s, border-color 0.15s;
-    }
-
-    button:hover {
-      background: #343446;
-      border-color: var(--gold);
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-    }
-
-    th {
-      text-align: left;
-      font-size: 0.78rem;
-      color: var(--muted);
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--border);
-      text-transform: uppercase;
-    }
-
-    th.score-col, td.score-col {
-      text-align: right;
-    }
-
-    td {
-      padding: 11px 10px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-      font-size: 0.98rem;
-    }
-
-    tr.rank-1 td.rank { color: var(--gold); font-weight: bold; }
-    tr.rank-2 td.rank { color: var(--silver); font-weight: bold; }
-    tr.rank-3 td.rank { color: var(--bronze); font-weight: bold; }
-
-    .profit { color: var(--profit); font-weight: bold; }
-    .loss { color: var(--loss); font-weight: bold; }
-
-    .status {
-      text-align: center;
-      padding: 28px 10px;
-      color: var(--muted);
-    }
-
-    footer {
-      margin-top: 22px;
-      padding-top: 14px;
-      border-top: 2px dashed var(--border);
-      text-align: center;
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-  </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cranked to 11 — Leaderboard</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main class="receipt">
-    <header>
-      <h1>🎰 Global Leaderboard</h1>
-      <p class="subtitle">Net Profit at Midnight, Top 25 Gamblers</p>
+  <main class="container">
+    <header class="header">
+      <div>
+        <h1>Cranked to 11</h1>
+        <p class="subtitle">Global Leaderboard — Net profit at midnight</p>
+      </div>
+      <button id="refresh-btn" type="button">Refresh</button>
     </header>
 
-    <div class="toolbar">
-      <span id="last-updated">Connecting...</span>
-      <button id="refresh-btn" type="button">↻ Refresh</button>
-    </div>
+    <p id="status" class="status">Loading scores...</p>
 
     <table>
       <thead>
         <tr>
-          <th style="width: 64px;">Rank</th>
-          <th>Gambler</th>
-          <th class="score-col">Net Profit</th>
+          <th class="col-rank">#</th>
+          <th>Player</th>
+          <th class="col-score">Net Profit</th>
         </tr>
       </thead>
-      <tbody id="leaderboard-body">
-        <tr><td colspan="3" class="status">Loading scores...</td></tr>
-      </tbody>
+      <tbody id="leaderboard-body"></tbody>
     </table>
-
-    <footer>
-      Submit your net profit in-game at the end of your shift!
-    </footer>
   </main>
 
-  <script>
-    const API_KEY = "dev_c72e30e9c7984b60a6e5ec1958148bf7";
-    const LEADERBOARD_KEY = "gamblescratchleaderboard";
-    const MAX_ENTRIES = 25;
-
-    const tbody = document.getElementById("leaderboard-body");
-    const statusLabel = document.getElementById("last-updated");
-    const refreshBtn = document.getElementById("refresh-btn");
-
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-    }
-
-    function formatCurrency(score) {
-      const sign = score > 0 ? "+" : (score < 0 ? "-" : "");
-      return `${sign}$${Math.abs(score).toLocaleString("en-US")}`;
-    }
-
-    async function loadLeaderboard() {
-      refreshBtn.disabled = true;
-      statusLabel.textContent = "Fetching live scores...";
-
-      try {
-        // 1. Création d'une session invité anonyme (Guest Login doit être activé sur LootLocker)
-        const sessionRes = await fetch("https://api.lootlocker.io/game/v2/session/guest", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            game_key: API_KEY,
-            game_version: "1.0.0.0"
-          })
-        });
-
-        const sessionData = await sessionRes.json();
-        if (!sessionData.session_token) {
-          throw new Error(sessionData.message || "Guest session failed");
-        }
-
-        // 2. Récupération du Top N depuis gamblescratchleaderboard
-        const boardRes = await fetch(
-          `https://api.lootlocker.io/game/leaderboards/${LEADERBOARD_KEY}/list?count=${MAX_ENTRIES}`,
-          {
-            headers: { "x-session-token": sessionData.session_token }
-          }
-        );
-
-        const boardData = await boardRes.json();
-        if (!boardRes.ok) {
-          throw new Error(boardData.message || "Failed to load leaderboard");
-        }
-
-        const items = boardData.items || [];
-        if (items.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="3" class="status">No scores yet — be the first to cash out!</td></tr>`;
-        } else {
-          tbody.innerHTML = items.map(item => {
-            const rawName = (item.player && item.player.name) ? item.player.name : `Gambler #${item.player.id}`;
-            const safeName = escapeHtml(rawName);
-            const scoreClass = item.score >= 0 ? "profit" : "loss";
-            const rankClass = item.rank <= 3 ? `rank-${item.rank}` : "";
-            const medal = item.rank === 1 ? "🥇" : item.rank === 2 ? "🥈" : item.rank === 3 ? "🥉" : `#${item.rank}`;
-
-            return `
-              <tr class="${rankClass}">
-                <td class="rank">${medal}</td>
-                <td>${safeName}</td>
-                <td class="score-col ${scoreClass}">${formatCurrency(item.score)}</td>
-              </tr>
-            `;
-          }).join("");
-        }
-
-        const now = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        statusLabel.textContent = `Updated at ${now}`;
-      } catch (err) {
-        console.error(err);
-        tbody.innerHTML = `<tr><td colspan="3" class="status">Unable to load leaderboard (${escapeHtml(err.message)}).</td></tr>`;
-        statusLabel.textContent = "Connection error";
-      } finally {
-        refreshBtn.disabled = false;
-      }
-    }
-
-    refreshBtn.addEventListener("click", loadLeaderboard);
-    loadLeaderboard();
-  </script>
+  <script src="app.js"></script>
 </body>
 </html>
